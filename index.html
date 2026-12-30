@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#16070d">
+  <title>Для Дениса ❤️</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; overflow: hidden; color: #fff5f7;
+      background: radial-gradient(ellipse at 50% 42%, #4b1024 0%, #210914 48%, #10050a 100%);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding: 22px 12px;
+    }
+    h1 { margin: 0 0 6px; font-size: clamp(24px, 6vw, 36px); text-align: center; }
+    .subtitle { margin: 0 0 12px; opacity: .8; text-align: center; font-size: 14px; }
+    canvas { width: min(94vw, 520px); height: min(72vh, 520px); display: block; }
+    .small { font-size: 12px; opacity: .65; margin-top: 2px; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>Для тебя, Денис ❤️</h1>
+  <p class="subtitle">Слова постепенно складываются в сердце</p>
+  <canvas id="heart" aria-label="Сердце, постепенно нарисованное фразами о любви на разных языках"></canvas>
+  <div class="small">Каждая строчка — признание в любви</div>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const phrases = [
+      "Я тебя люблю, Денис", "I love you, Denis", "Je t’aime, Denis",
+      "Te amo, Denis", "Ti amo, Denis", "Ich liebe dich, Denis",
+      "Eu te amo, Denis", "Amo-te, Denis", "Я кохаю тебе, Денис",
+      "Обичам те, Денис", "Volim te, Denise", "Ljubim te, Denis",
+      "Kocham cię, Denis", "Miluji tě, Denisi", "Ľúbim ťa, Denis",
+      "Szeretlek, Denis", "Seni seviyorum, Denis", "Səni sevirəm, Denis",
+      "მიყვარხარ, დენის", "Ես քեզ սիրում եմ, Դենիս",
+      "사랑해, 데니스", "愛してる、デニス", "我爱你，丹尼斯",
+      "我愛你，丹尼斯", "Tôi yêu bạn, Denis", "Aku cinta kamu, Denis",
+      "Mahal kita, Denis", "ฉันรักคุณ เดนิส", "હું તને પ્રેમ કરું છું, ડેનિસ",
+      "मैं तुमसे प्यार करती हूँ, डेनिस", "أحبك يا دينيس", "אני אוהבת אותך, דניס",
+      "Te iubesc, Denis", "Ik hou van je, Denis", "Ek is lief vir jou, Denis",
+      "Nakupenda, Denis", "Ndagukunda, Denis", "Mo nífẹ̀ẹ́ rẹ, Denis"
+    ];
+
+    const canvas = document.getElementById("heart");
+    const ctx = canvas.getContext("2d");
+    let start = performance.now();
+
+    // Classic implicit heart curve. For each horizontal row, find its left/right edge.
+    function insideHeart(x, y) {
+      const a = x*x + y*y - 1;
+      return a*a*a - x*x*y*y*y <= 0;
+    }
+    function rowBounds(y) {
+      let left = 0, right = 0;
+      const samples = 500;
+      let first = -1, last = -1;
+      for (let i = 0; i <= samples; i++) {
+        const x = -1.25 + 2.5 * i / samples;
+        if (insideHeart(x, y)) {
+          if (first < 0) first = i;
+          last = i;
+        }
+      }
+      if (first < 0) return null;
+      left = -1.25 + 2.5 * first / samples;
+      right = -1.25 + 2.5 * last / samples;
+      return [left, right];
+    }
+
+    function draw(now) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(1, rect.width), H = Math.max(1, rect.height);
+      if (canvas.width !== Math.round(W*dpr) || canvas.height !== Math.round(H*dpr)) {
+        canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const progress = Math.min(1, (now - start) / 6500);
+      const scale = Math.min(W * 0.43, H * 0.43);
+      const cx = W / 2, cy = H / 2 + 5;
+      const top = -1.08, bottom = 1.08;
+      const lineCount = 34;
+      const lineGap = (bottom - top) / lineCount;
+      const visible = Math.floor(progress * lineCount);
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(255, 28, 83, .8)";
+      ctx.shadowBlur = 7;
+
+      for (let row = 0; row < visible; row++) {
+        const yNorm = top + (row + 0.5) * lineGap;
+        const bounds = rowBounds(yNorm);
+        if (!bounds) continue;
+        const xLeft = cx + bounds[0] * scale;
+        const xRight = cx + bounds[1] * scale;
+        const y = cy + yNorm * scale;
+        const width = xRight - xLeft;
+        const fontSize = Math.max(7, Math.min(12, W * 0.024));
+        ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+
+        // Tile the multilingual declarations across the row, clipped to the heart's width.
+        let x = xLeft + 2;
+        let phraseIndex = (row * 5) % phrases.length;
+        while (x < xRight - 2) {
+          const phrase = phrases[phraseIndex % phrases.length];
+          const phraseWidth = ctx.measureText(phrase).width;
+          if (x + phraseWidth > xRight - 2) break;
+          ctx.fillStyle = row % 2 === 0 ? "#ff7896" : "#ffd5df";
+          ctx.fillText(phrase, x + phraseWidth / 2, y);
+          x += phraseWidth + Math.max(5, fontSize * 0.8);
+          phraseIndex++;
+        }
+      }
+      ctx.restore();
+
+      if (progress < 1) requestAnimationFrame(draw);
+      else {
+        // A faint glow pulses around the completed typographic heart.
+        const pulse = 0.65 + 0.2 * (1 + Math.sin(now / 500));
+        ctx.save();
+        ctx.globalAlpha = pulse * 0.12;
+        ctx.strokeStyle = "#ff315f";
+        ctx.lineWidth = 3;
+        ctx.shadowColor = "#ff174f";
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, scale * .94, scale * .93, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        requestAnimationFrame(draw);
+      }
+    }
+
+    requestAnimationFrame(draw);
+    window.addEventListener("resize", () => { start = performance.now(); });
+  </script>
+</body>
+</html>
